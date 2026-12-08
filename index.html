@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14211f;--green:#0f3d3e;--gold:#f2a900;--bg:#f2f5f4;--line:#d3ddda;--muted:#53625f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Source Sans 3",system-ui,sans-serif}
+.top{background:var(--green);color:#fff;padding:36px 20px 60px}
+.wrap{max-width:460px;margin:0 auto}
+h1{font:800 32px/1.1 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 6px}
+.top p{margin:0;opacity:.85}
+main{max-width:460px;margin:-34px auto 40px;padding:0 16px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:14px}
+h2{font:600 20px/1.2 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 4px}
+.hint{color:var(--muted);margin:0 0 14px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer;color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+textarea{width:100%;min-height:120px;border:1.5px solid var(--line);border-radius:10px;padding:12px;font:inherit;resize:vertical;margin-bottom:12px}
+.btn{display:block;width:100%;text-align:center;text-decoration:none;border:0;border-radius:10px;padding:14px;font:600 17px "Source Sans 3",system-ui,sans-serif;cursor:pointer}
+.gold{background:var(--gold);color:#241a00}
+.alt{background:#fff;color:var(--green);border:1.5px solid var(--green);margin-top:10px}
+.btn:focus-visible,.chip:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.row:last-of-type{border-bottom:0}
+.row b{font-weight:600}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><h1 id="name">Loading…</h1><p id="tag"></p></div></header>
+<main id="app"></main>
+<script src="config.js"></script>
+<script>
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const id=new URLSearchParams(location.search).get("client");
+const c=(typeof CLIENTS!=="undefined")&&CLIENTS[id];
+const app=document.getElementById("app");
+const DEFAULTS=[
+  {label:"Food",text:"the food was fresh and tasty"},
+  {label:"Service",text:"the staff were friendly and quick"},
+  {label:"Ambience",text:"the place had a great atmosphere"},
+  {label:"Value",text:"it was good value for money"},
+  {label:"Cleanliness",text:"everything was clean and well kept"}
+];
+const openers=["We had a lovely visit.","Really happy with our visit.","Great experience here."];
+const closers=["Highly recommended.","We’ll be back soon.","Would happily recommend it."];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+if(!c){
+  document.getElementById("name").textContent="Page not found";
+  app.innerHTML='<div class="panel"><h2>Check the link</h2><p class="hint">This client isn’t set up yet. Add ?client=demo1 to the address, or add the client in config.js.</p></div>';
+}else{
+  document.title=c.name;
+  document.getElementById("name").textContent=c.name;
+  document.getElementById("tag").textContent=c.tagline||"";
+  const hl=c.highlights||DEFAULTS;
+  let h="";
+  if(c.google){
+    h+=`<section class="panel"><h2>Share your experience</h2>
+    <p class="hint">Tap what you liked and we’ll draft a review. Edit it so it sounds like you.</p>
+    <div class="chips">${hl.map((x,i)=>`<button class="chip" aria-pressed="false" data-i="${i}">${esc(x.label)}</button>`).join("")}</div>
+    <textarea id="draft" aria-label="Your review" placeholder="Your review appears here. You can also write your own."></textarea>
+    <button class="btn gold" id="post">Copy review and open Google</button>
+    <p class="hint" id="msg" aria-live="polite" style="margin:10px 0 0"></p></section>`;
+  }
+  let links="";
+  if(c.menu&&c.menu.length) links+=`<a class="btn alt" href="menu.html?client=${encodeURIComponent(id)}">View our menu</a>`;
+  if(c.instagram) links+=`<a class="btn alt" href="${esc(c.instagram)}">Follow us on Instagram</a>`;
+  if(links) h+=`<section class="panel"><h2>More from us</h2>${links}</section>`;
+  if(c.wifi) h+=`<section class="panel"><h2>Guest Wi-Fi</h2>
+    <div class="row"><span>Network</span><b>${esc(c.wifi.name)}</b></div>
+    <div class="row"><span>Password</span><b>${esc(c.wifi.password)}</b></div></section>`;
+  app.innerHTML=h;
+
+  const ta=document.getElementById("draft");
+  if(ta){
+    document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{
+      b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")==="true"?"false":"true");
+      const on=[...document.querySelectorAll(".chip[aria-pressed=true]")].map(x=>hl[x.dataset.i].text);
+      if(!on.length){ta.value="";return}
+      const body=on.length===1?on[0]:on.slice(0,-1).join(", ")+" and "+on[on.length-1];
+      ta.value=`${pick(openers)} ${body.charAt(0).toUpperCase()+body.slice(1)}. ${pick(closers)}`;
+    });
+    const msg=document.getElementById("msg");
+    const go=()=>{location.href=c.google};
+    document.getElementById("post").onclick=()=>{
+      const t=ta.value.trim();
+      if(!t){go();return}
+      const copy=navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject();
+      copy.then(()=>{msg.textContent="Copied. Paste it into the Google review box.";setTimeout(go,900)})
+          .catch(()=>{ta.select();msg.textContent="Copy the text above, then paste it on the next page.";setTimeout(go,2500)});
+    };
+  }
+}
+</script>
+</body>
+</html>

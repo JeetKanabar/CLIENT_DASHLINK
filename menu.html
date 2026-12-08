@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14211f;--green:#0f3d3e;--gold:#f2a900;--bg:#f2f5f4;--line:#d3ddda;--muted:#53625f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Source Sans 3",system-ui,sans-serif}
+.top{background:var(--green);color:#fff;padding:28px 20px 20px}
+.wrap{max-width:520px;margin:0 auto}
+h1{font:800 30px/1.1 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 8px}
+.top a{color:#fff;opacity:.85;font-size:15px}
+.bar{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+.bar .wrap{display:flex;gap:8px;overflow-x:auto;padding:10px 16px;align-items:center}
+.bar a{white-space:nowrap;text-decoration:none;color:var(--green);border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:15px}
+.bar label{margin-left:auto;white-space:nowrap;font-size:15px;color:var(--muted);display:flex;gap:6px;align-items:center}
+main{max-width:520px;margin:0 auto;padding:8px 16px 48px}
+h2{font:600 22px/1.2 "Bricolage Grotesque",system-ui,sans-serif;margin:26px 0 6px;scroll-margin-top:64px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line)}
+.dot{flex:none;width:14px;height:14px;border:2px solid;margin-top:5px;border-radius:3px;position:relative}
+.dot::after{content:"";position:absolute;inset:2px;border-radius:50%;background:currentColor}
+.veg{color:#1b8a3a}.non{color:#c0392b}
+.info{flex:1}.info b{font-weight:600}
+.info p{margin:2px 0 0;color:var(--muted);font-size:15px}
+.price{font-weight:600;white-space:nowrap}
+.msg{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:20px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><h1 id="name">Menu</h1><a id="back" href="#">Back</a></div></header>
+<div class="bar" id="bar" hidden><div class="wrap" id="cats"></div></div>
+<main id="app"></main>
+<script src="config.js"></script>
+<script>
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const id=new URLSearchParams(location.search).get("client");
+const c=(typeof CLIENTS!=="undefined")&&CLIENTS[id];
+const app=document.getElementById("app");
+if(!c||!c.menu||!c.menu.length){
+  app.innerHTML='<div class="msg"><b>No menu found.</b><p>Add a menu for this client in config.js, then reload.</p></div>';
+}else{
+  document.title=c.name+" menu";
+  document.getElementById("name").textContent=c.name+" menu";
+  document.getElementById("back").href="index.html?client="+encodeURIComponent(id);
+  document.getElementById("bar").hidden=false;
+  document.getElementById("cats").innerHTML=
+    c.menu.map((s,i)=>`<a href="#cat${i}">${esc(s.category)}</a>`).join("")+
+    '<label><input type="checkbox" id="veg"> Veg only</label>';
+  app.innerHTML=c.menu.map((s,i)=>`<section><h2 id="cat${i}">${esc(s.category)}</h2><ul>`+
+    s.items.map(it=>`<li data-veg="${it.veg===true}"><span class="dot ${it.veg?"veg":"non"}" title="${it.veg?"Veg":"Non-veg"}"></span>
+      <div class="info"><b>${esc(it.name)}</b>${it.desc?`<p>${esc(it.desc)}</p>`:""}</div>
+      <span class="price">₹${esc(it.price)}</span></li>`).join("")+`</ul></section>`).join("");
+  document.getElementById("veg").onchange=e=>{
+    document.querySelectorAll("li").forEach(li=>li.hidden=e.target.checked&&li.dataset.veg!=="true");
+  };
+}
+</script>
+</body>
+</html>
